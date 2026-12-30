@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Trust-Aware Predictive Maintenance</title>
+<script src="trustaware_data.js"></script>
+<style>
+:root{
+  --navy:#0d1b3f; --navy2:#132a5e; --bg:#eef1f6; --card:#ffffff; --text:#1a2236; --muted:#6b7280;
+  --blue:#2563eb; --blue-bg:#e8f0fe;
+  --red:#dc2626; --red-bg:#fde8e8;
+  --green:#16a34a; --green-bg:#e3f8ea;
+  --purple:#7c3aed; --purple-bg:#efe7fd;
+  --amber:#d97706; --amber-bg:#fdf3d9;
+  --border:#e4e7ee;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);}
+.app{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--navy);color:#cdd6ea;flex-shrink:0;padding:18px 12px;padding-top:calc(18px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;}
+.brand{display:flex;gap:10px;align-items:center;padding:6px 8px 18px;border-bottom:1px solid #24356b;margin-bottom:12px;}
+.brand .logo{width:34px;height:34px;background:var(--blue);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.brand h1{font-size:14px;margin:0;color:#fff;line-height:1.25;}
+.brand p{font-size:10.5px;margin:2px 0 0;color:#8fa0cc;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:13.5px;margin-bottom:2px;color:#b7c2e2;}
+.nav-item:hover{background:#1a2c60;}
+.nav-item.active{background:var(--blue);color:#fff;}
+.nav-item .ic{width:18px;text-align:center;}
+.sidebar-foot{margin-top:auto;font-size:11px;color:#7686b3;display:flex;align-items:center;gap:6px;padding:8px;line-height:1.4;}
+.dot{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;}
+.main{flex:1;min-width:0;}
+.topbar{background:var(--navy);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;}
+.topbar h2{font-size:16px;margin:0;}
+.topbar p{font-size:11px;color:#93a3cf;margin:1px 0 0;}
+.topbar-right{display:flex;align-items:center;gap:14px;font-size:12.5px;}
+select{font-family:inherit;font-size:12.5px;padding:6px 10px;border-radius:7px;border:1px solid #33447a;background:#152a5e;color:#fff;}
+.content{padding:22px 26px 50px;max-width:1300px;}
+.content h3{font-size:20px;margin:0 0 2px;}
+.content .sub{color:var(--muted);font-size:13px;margin:0 0 18px;}
+.row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:18px;}
+.controls{display:flex;gap:14px;flex-wrap:wrap;}
+.ctrl label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;}
+.ctrl select{background:#fff;color:var(--text);border:1px solid var(--border);min-width:150px;}
+.obs-ctrl{min-width:220px;}
+.obs-input-row{display:flex;align-items:center;gap:6px;}
+.obs-input-row input[type=number]{width:100px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;font-size:12.5px;font-family:inherit;}
+.obs-step{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:15px;line-height:1;}
+.obs-step:hover{background:#f3f4f8;}
+input[type=range]{accent-color:var(--blue);}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+.stat{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--border);border-left:4px solid var(--blue);}
+.stat.risk{border-left-color:var(--red);}
+.stat.trust{border-left-color:var(--green);}
+.stat.status{border-left-color:var(--purple);}
+.stat .lbl{font-size:11.5px;font-weight:700;letter-spacing:.3px;color:var(--blue);display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.stat.risk .lbl{color:var(--red);} .stat.trust .lbl{color:var(--green);} .stat.status .lbl{color:var(--purple);}
+.stat .main-val{font-size:24px;font-weight:700;margin:2px 0 2px;}
+.stat .sub-val{font-size:12px;color:var(--muted);}
+.panels{display:grid;grid-template-columns:1.1fr 1fr 0.8fr;gap:14px;margin-bottom:18px;}
+.panel{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:18px;}
+.panel h4{font-size:14.5px;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+table.summary{width:100%;font-size:13px;border-collapse:collapse;}
+table.summary td{padding:6px 0;border-bottom:1px solid #f0f1f5;}
+table.summary td:first-child{color:var(--muted);width:48%;}
+table.summary td:last-child{font-weight:600;text-align:right;overflow-wrap:anywhere;word-break:break-word;}
+.gauge-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}
+.bar-track{flex:1;height:9px;background:#eef0f5;border-radius:6px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#f87171,#dc2626);}
+.bar-fill.ok{background:linear-gradient(90deg,#4ade80,#16a34a);}
+.scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:4px;}
+.risk-box{background:var(--red-bg);border-radius:10px;padding:12px 14px;margin-top:14px;}
+.risk-box.low{background:var(--green-bg);}
+.risk-box.medium{background:var(--amber-bg);}
+.risk-box.unknown{background:#eef0f5;}
+.risk-box b{display:block;font-size:13px;color:var(--red);margin-bottom:3px;}
+.risk-box.low b{color:var(--green);} .risk-box.medium b{color:var(--amber);} .risk-box.unknown b{color:var(--muted);}
+.risk-box p{margin:0;font-size:12px;color:#4b5563;}
+.ring-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.ring{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:4px 0 10px;}
+.ring-inner{width:112px;height:112px;background:#fff;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-inner .pct{font-size:23px;font-weight:700;}
+.ring-inner .txt{font-size:11.5px;color:var(--muted);}
+.ring-wrap p{font-size:11.5px;color:var(--muted);margin:0;}
+.panels2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.feat-row{margin-bottom:12px;}
+.feat-row .fname{font-size:12.5px;display:flex;justify-content:space-between;margin-bottom:5px;}
+.feat-bar{height:8px;background:#eef0f5;border-radius:5px;overflow:hidden;}
+.feat-bar span{display:block;height:100%;background:var(--blue);border-radius:5px;}
+.shap-legend{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:8px;}
+.shaprow{display:grid;grid-template-columns:130px 1fr 62px;gap:8px;align-items:center;margin:8px 0;}
+.shaprow .fname{font-size:12px;}
+.shap-track{height:12px;position:relative;background:#f3f7fb;border-radius:3px;}
+.shap-track:before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#7792a8;}
+.shap-bar{height:12px;background:var(--blue);position:absolute;top:0;border-radius:2px;}
+.shapnum{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;}
+.primary-box{background:#eef2ff;border-radius:10px;padding:12px;margin-bottom:14px;}
+.primary-box .fname{font-weight:600;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.action-box{background:var(--amber-bg);border:1px solid #f3d99a;border-radius:10px;padding:12px 14px;margin-bottom:14px;}
+.action-box b{color:var(--amber);font-size:13.5px;}
+.summary-text{font-size:13px;line-height:1.55;color:#3a4358;}
+.upload-line{display:flex;gap:10px;align-items:center;font-size:12.5px;margin-bottom:10px;flex-wrap:wrap;}
+input[type=file]{font-size:12px;}
+.tag{display:inline-block;font-size:10.5px;background:#eef0f5;color:var(--muted);padding:2px 7px;border-radius:5px;margin-left:6px;}
+.hidden{display:none;}
+.info-list{font-size:13px;line-height:1.7;}
+.mmatrix{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+.mmatrix th,.mmatrix td{border:1px solid var(--border);padding:6px 8px;text-align:left;}
+.mmatrix th{background:#f7f8fb;}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px;}
+.pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:12px;font-size:11.5px;font-weight:650;background:#eff5fb;color:#275c80;}
+.pill.High.risk,.pill.Low.trust{background:#fdeaea;color:var(--red);}
+.pill.Medium{background:#fff4dc;color:var(--amber);}
+.pill.Low.risk,.pill.High.trust{background:#e4f5ec;color:var(--green);}
+@media(max-width:1050px){.panels,.panels2,.stats{grid-template-columns:1fr 1fr;} .sidebar{width:64px;} .brand p,.brand h1,.nav-item span.label{display:none;} .sidebar-foot{display:none;}}
+@media(max-width:720px){.panels,.panels2,.stats{grid-template-columns:1fr;} .shaprow{grid-template-columns:100px 1fr 52px;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="brand"><div class="logo">T+</div><div><h1>Trust-Aware Maintenance</h1><p>Decision Support — Industrial CPS</p></div></div>
+    <div class="nav-item active" data-tab="dashboard"><span class="ic">▦</span><span class="label">Dashboard</span></div>
+    <div class="nav-item" data-tab="prediction"><span class="ic">↗</span><span class="label">Prediction</span></div>
+    <div class="nav-item" data-tab="explain"><span class="ic">◎</span><span class="label">Explainability</span></div>
+    <div class="nav-item" data-tab="maintenance"><span class="ic">🔧</span><span class="label">Maintenance</span></div>
+    <div class="nav-item" data-tab="upload"><span class="ic">▣</span><span class="label">Dataset Testing</span></div>
+    <div class="nav-item" data-tab="about"><span class="ic">ⓘ</span><span class="label">About</span></div>
+    <div class="sidebar-foot"><span class="dot"></span> Trust+ · Seed 42 · Notebooks 01–12</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div><h2>Trust-Aware Predictive Maintenance</h2><p>Frozen Trust+ models · human-in-the-loop review</p></div>
+      <div class="topbar-right">
+        Dataset
+        <select id="topDataset"></select>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div id="tab-dashboard">
+        <div class="row">
+          <div><h3>Dashboard</h3><p class="sub">Asset-level prediction, STI trust, SHAP explanation and maintenance review</p></div>
+          <div class="controls" id="dashControls"></div>
+        </div>
+        <p class="sub" id="obsCount" style="margin-top:-8px;"></p>
+
+        <div class="stats">
+          <div class="stat"><div class="lbl">⟢ <span id="predLabel">PREDICTION</span></div><div class="main-val" id="predMain">–</div><div class="sub-val" id="predSub">–</div></div>
+          <div class="stat risk"><div class="lbl">⚠ RISK LEVEL</div><div class="main-val" id="riskMain">–</div><div class="sub-val" id="riskSub">–</div></div>
+          <div class="stat trust"><div class="lbl">🛡 STI TRUST</div><div class="main-val" id="trustMain">–</div><div class="sub-val" id="trustSub">–</div></div>
+          <div class="stat status"><div class="lbl">⚙ CURRENT STATUS</div><div class="main-val" id="statusMain">–</div><div class="sub-val" id="statusSub">–</div></div>
+        </div>
+
+        <div class="panels">
+          <div class="panel"><h4>◎ Prediction Summary</h4><table class="summary" id="summaryTable"></table></div>
+          <div class="panel">
+            <h4 id="probTitle">📈 Failure Probability</h4>
+            <div class="gauge-wrap"><div class="bar-track"><div class="bar-fill" id="probBar"></div></div><b id="probPct"></b></div>
+            <div class="scale"><span id="scaleMin">0%</span><span id="scaleMid">27%</span><span id="scaleMax">100%</span></div>
+            <div class="risk-box" id="riskBox"><b id="riskBoxTitle"></b><p id="riskBoxText"></p></div>
+          </div>
+          <div class="panel"><h4>🛡 STI Trust Level</h4>
+            <div class="ring-wrap"><div class="ring" id="ringOuter"><div class="ring-inner"><div class="pct" id="ringPct"></div><div class="txt" id="ringTxt"></div></div></div>
+            <p>STI is the Notebook 05 sensor-trust index in [0, 1], computed by the Trust+ pipeline in the final model. It is not a calibrated probability of a correct prediction.</p></div>
+          </div>
+        </div>
+
+        <div class="panels2">
+          <div class="panel"><h4>💡 Why this prediction?</h4>
+            <div id="localShapBox"></div>
+          </div>
+          <div class="panel"><h4>🔧 Recommended Maintenance Action</h4>
+            <div class="action-box"><b id="actionTitle"></b></div>
+            <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Maintenance Summary</div>
+            <div class="summary-text" id="maintSummary"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-prediction" class="hidden">
+        <div class="row">
+          <div><h3>Prediction</h3><p class="sub">Choose the instance and inspect the frozen Trust+ model output</p></div>
+          <div class="controls" id="predControls"></div>
+        </div>
+        <div class="panels2">
+          <div class="panel"><h4>Frozen model output</h4><table class="summary" id="predSummary"></table></div>
+          <div class="panel"><h4>Recommended action</h4>
+            <div class="action-box"><b id="predAction"></b></div>
+            <div class="summary-text" id="predActionText"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-explain" class="hidden">
+        <h3>Explainability</h3><p class="sub">Notebook 11 global SHAP importance for the frozen Trust+ models. C-MAPSS uses sensor-level aggregation; anomaly inputs are pooled as other model inputs and not ranked.</p>
+        <div class="panels2">
+          <div class="panel" id="explainLocal"></div>
+          <div class="panel" id="explainPanel"></div>
+        </div>
+      </div>
+
+      <div id="tab-maintenance" class="hidden">
+        <h3>Maintenance decision support</h3><p class="sub">Notebook 12 proposed policy. Trust qualifies review; it never suppresses a high-risk alert. Planning thresholds are illustrative research assumptions, not safety-certified limits.</p>
+        <div class="panels2">
+          <div class="panel"><h4>Risk rules</h4><table class="mmatrix" id="riskRulesTable"></table></div>
+          <div class="panel"><h4>STI trust qualification</h4><table class="mmatrix" id="trustRulesTable"></table></div>
+        </div>
+        <div class="panel" style="margin-top:14px;"><h4>Recommended actions</h4><table class="mmatrix" id="matrixTable"></table>
+          <p class="note">Priority review = high predicted risk, or low STI, or medium predicted risk with non-high STI. A low-trust case triggers verification, not automatic machine intervention.</p>
+        </div>
+      </div>
+
+      <div id="tab-upload" class="hidden">
+        <h3>Dataset Testing</h3><p class="sub">Predictions are computed from <code>final_model</code> and <code>dataset_final</code>. Every scored observation is already loaded.</p>
+        <div class="panel" style="margin-bottom:14px;"><h4>Loaded artefacts</h4>
+          <table class="summary" id="artifactTable"></table>
+        </div>
+        <div class="panel" style="margin-bottom:14px;"><h4>Model performance on dataset_final</h4><div id="metricsTable"></div>
+          <p class="note" id="metricsNote"></p>
+        </div>
+        <div class="panel"><h4>Maintenance policy comparison</h4><div id="policyTable"></div>
+          <p class="note">Event = AI4I machine-failure label or C-MAPSS true RUL ≤ 30 cycles. Priority reviews are retrospective flags, not observed maintenance interventions.</p>
+        </div>
+      </div>
+
+      <div id="tab-about" class="hidden">
+        <h3>About</h3>
+        <div class="panel info-list">
+          <p>This dashboard follows notebooks 01–12 and loads the frozen models from <code>final_model</code> and the datasets from <code>dataset_final</code>.</p>
+          <ul>
+            <li><b>AI4I / Trust+ LightGBM</b> — <code>final_model/Trustplus_LightGBM.joblib</code>, 21 predictors, scored on <code>dataset_final/AI4I_TrustPlus_All.csv</code> and <code>dataset_final/AI4I_TrustPlus_Test.csv</code>. Failure alert threshold 0.27. Planning boundary 0.135.</li>
+            <li><b>C-MAPSS FD001 / Trust+ MLP</b> — <code>final_model/CMAPSS_TrustPlus_Reference_seed42.joblib</code>, 142 predictors, scored on <code>dataset_final/CMAPSS_FD001_Internal_Test.csv</code> and <code>dataset_final/CMAPSS_FD001_Official_Test.csv</code>. Predicted RUL clipped to [0, 125]. High risk ≤ 30 cycles, medium ≤ 60.</li>
+          </ul>
+          <p>STI is produced by the Trust+ STI transformer and lies in [0, 1]. Trust bands are Low ≤ 0.33, Medium ≤ 0.66, High &gt; 0.66.</p>
+          <p>AI4I partitions are All and Test. C-MAPSS partitions are Internal Test and Official Test. Official metrics use one endpoint per engine.</p>
+          <p>SHAP (Notebook 11) explains failure log-odds for AI4I and clipped RUL cycles for C-MAPSS. C-MAPSS contributions are summed per physical sensor. Individual anomaly-detection inputs are hidden in the interface.</p>
+          <p>This is an experimental decision-support prototype, not a validated industrial safety controller.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const CONFIG = {
+  AI4I:{alert:0.27, planning:0.135},
+  CMAPSS:{urgent:30, planning:60, cap:125},
+  STI:{lowMax:0.33, mediumMax:0.66}
+};
+
+const ACTIONS = [
+  ["High","not High","Prompt inspection + verify sensor data"],
+  ["High","High","Prompt engineering inspection"],
+  ["Medium","not High","Plan inspection + verify sensor data"],
+  ["Medium","High","Plan maintenance inspection"],
+  ["Low","Low","Verify sensor data before relying on prediction"],
+  ["Low","Medium","Monitor and verify sensor quality"],
+  ["Low","High","Routine condition monitoring"]
+];
+
+function classifySTI(v){
+  if(v===null||v===undefined||v===""||isNaN(Number(v))) return "Unknown";
+  const x=Number(v);
+  if(x<=CONFIG.STI.lowMax) return "Low";
+  if(x<=CONFIG.STI.mediumMax) return "Medium";
+  return "High";
+}
+function classifyAI4I(p){ if(p>=CONFIG.AI4I.alert) return "High"; if(p>=CONFIG.AI4I.planning) return "Medium"; return "Low"; }
+function classifyRUL(r){ if(r<=CONFIG.CMAPSS.urgent) return "High"; if(r<=CONFIG.CMAPSS.planning) return "Medium"; return "Low"; }
+function riskScore(ds, pred){
+  if(ds==="ai4i") return Number(pred);
+  return 1 - Math.min(Math.max(Number(pred),0), CONFIG.CMAPSS.cap)/CONFIG.CMAPSS.cap;
+}
+function recommendedAction(risk, trust){
+  if(trust==="Unknown"){
+    if(risk==="High") return "Prompt engineering inspection";
+    if(risk==="Medium") return "Plan maintenance inspection";
+    return "Routine condition monitoring";
+  }
+  if(risk==="High" && trust!=="High") return "Prompt inspection + verify sensor data";
+  if(risk==="High") return "Prompt engineering inspection";
+  if(risk==="Medium" && trust!=="High") return "Plan inspection + verify sensor data";
+  if(risk==="Medium") return "Plan maintenance inspection";
+  if(trust==="Low") return "Verify sensor data before relying on prediction";
+  if(trust==="Medium") return "Monitor and verify sensor quality";
+  return "Routine condition monitoring";
+}
+function priorityReview(risk, trust){
+  if(risk==="High") return true;
+  if(trust==="Low") return true;
+  if(risk==="Medium" && trust!=="High" && trust!=="Unknown") return true;
+  return false;
+}
+function addedTrustReview(risk, trust){
+  return priorityReview(risk, trust) && risk!=="High";
+}
+function pct(x,n=1){return (Number(x)*100).toFixed(n)+"%";}
+function num(x,n=2){return Number.isFinite(Number(x))?Number(x).toFixed(n):"—";}
+function firstDefined(row, keys){
+  for(const k of keys){ if(row[k]!==undefined && row[k]!==null && row[k]!=="") return row[k]; }
+  return undefined;
+}
+function normTrust(v){
+  if(v===undefined||v===null||v==="") return undefined;
+  const s=String(v).replace(" Trust","").trim();
+  if(/^high$/i.test(s)) return "High";
+  if(/^medium$/i.test(s)) return "Medium";
+  if(/^low$/i.test(s)) return "Low";
+  return s;
+}
+
+const SHAP = {
+  ai4i:[
+    {f:"Tool wear",v:0.73903},{f:"Sensor variability",v:0.43192},{f:"Rotational speed",v:0.42274},
+    {f:"Torque",v:0.42005},{f:"Thermal efficiency ratio",v:0.28925},{f:"Mechanical power",v:0.25305},
+    {f:"Temperature difference",v:0.25054},{f:"Air temperature",v:0.19347},{f:"STI",v:0.18477},
+    {f:"Process temperature",v:0.18346},{f:"Type",v:0.11825},{f:"Tool wear stress",v:0.00343}
+  ],
+  cmapssOfficial:[
+    {f:"Cycle",v:14.13338},{f:"Sensor 14",v:9.10926},{f:"Sensor 13",v:7.22337},{f:"Sensor 4",v:6.03288},
+    {f:"Sensor 11",v:5.71947},{f:"Sensor 8",v:4.99985},{f:"Sensor 12",v:4.59673},{f:"Sensor 21",v:4.21549},
+    {f:"Sensor 7",v:4.17221},{f:"Sensor 17",v:3.82475},{f:"Sensor 9",v:3.25843},{f:"Sensor 15",v:1.98193},
+    {f:"Sensor 2",v:1.94079},{f:"Sensor 20",v:1.82310},{f:"Sensor 3",v:1.55284},{f:"Operational setting 2",v:0.44435},
+    {f:"Sensor variability",v:0.33164},{f:"Sensor stability",v:0.25489},{f:"STI",v:0.10414},
+    {f:"Operational setting 1",v:0.04254},{f:"Sensor 6",v:0.02978}
+  ],
+  cmapssInternal:[
+    {f:"Cycle",v:14.49009},{f:"Sensor 14",v:9.12409},{f:"Sensor 13",v:7.32302},{f:"Sensor 11",v:6.58072},
+    {f:"Sensor 4",v:6.30444},{f:"Sensor 8",v:5.14496},{f:"Sensor 12",v:4.80189},{f:"Sensor 7",v:4.67536},
+    {f:"Sensor 21",v:4.29685},{f:"Sensor 17",v:4.01038},{f:"Sensor 9",v:3.96908},{f:"Sensor 2",v:2.30511},
+    {f:"Sensor 15",v:2.29606},{f:"Sensor 20",v:1.91808},{f:"Sensor 3",v:1.78492},{f:"Operational setting 2",v:0.39582},
+    {f:"Sensor variability",v:0.31591},{f:"Sensor stability",v:0.26387},{f:"STI",v:0.15243},
+    {f:"Sensor 6",v:0.09007},{f:"Operational setting 1",v:0.05060}
+  ]
+};
+
+function applyPolicy(ds, row){
+  if(ds==="ai4i"){
+    if(row.failure_probability!==undefined){
+      row.Risk_Level = row.Risk_Level || classifyAI4I(Number(row.failure_probability));
+      row.predicted_failure = Number(row.failure_probability) >= CONFIG.AI4I.alert ? 1 : 0;
+      row.Risk_Score = riskScore("ai4i", row.failure_probability);
+    }
+  } else if(row.RUL_pred!==undefined){
+    row.RUL_pred = Math.max(0, Math.min(CONFIG.CMAPSS.cap, Number(row.RUL_pred)));
+    row.Risk_Level = row.Risk_Level || classifyRUL(row.RUL_pred);
+    row.Risk_Score = riskScore("cmapss", row.RUL_pred);
+  }
+  if(row.STI!==undefined && row.STI!==null && row.STI!==""){
+    row.Trust_Level = classifySTI(row.STI);
+  } else {
+    row.Trust_Level = normTrust(row.Trust_Level) || "Unknown";
+  }
+  if(!row.Recommended_Action) row.Recommended_Action = recommendedAction(row.Risk_Level, row.Trust_Level);
+  row.Priority_Review = priorityReview(row.Risk_Level, row.Trust_Level) ? 1 : 0;
+  row.Added_Trust_Review = addedTrustReview(row.Risk_Level, row.Trust_Level) ? 1 : 0;
+  return row;
+}
+
+const PACK = window.TRUSTAWARE_DATA;
+if(!PACK) throw new Error("trustaware_data.js is missing. Keep it next to trustaware.html.");
+
+const DATA = {
+  ai4i:{
+    key:"ai4i", label:"AI4I / A141", task:"Failure prediction", target:"Machine failure",
+    model:"Trust+ LightGBM", type:"classification", shap:SHAP.ai4i.slice(),
+    rows: PACK.ai.map(r=>({...r}))
+  },
+  cmapss:{
+    key:"cmapss", label:"C-MAPSS FD001", task:"RUL estimation", target:"Remaining useful life",
+    model:"Trust+ MLP", type:"regression", shapOfficial:SHAP.cmapssOfficial.slice(), shapInternal:SHAP.cmapssInternal.slice(),
+    rows: PACK.cm.map(r=>({...r}))
+  }
+};
+DATA.ai4i.rows.forEach(r=>applyPolicy("ai4i", r));
+DATA.cmapss.rows.forEach(r=>applyPolicy("cmapss", r));
+
+let state={ds:"ai4i", i:0, part:"test", engine:9, cycle:1};
+
+function currentRows(){
+  const rows=DATA[state.ds].rows.filter(r=> (r.partition||"test")===state.part);
+  return rows.length ? rows : DATA[state.ds].rows;
+}
+function currentRow(){
+  const rows=currentRows();
+  if(state.ds==="ai4i"){
+    state.i=Math.max(0, Math.min(rows.length-1, state.i));
+    return rows[state.i];
+  }
+  const hit=rows.find(r=>Number(r.unit_number)===Number(state.engine) && Number(r.cycle)===Number(state.cycle));
+  return hit || rows[0];
+}
+function shapForCurrent(){
+  if(state.ds==="ai4i") return DATA.ai4i.shap;
+  return state.part==="official" ? DATA.cmapss.shapOfficial : DATA.cmapss.shapInternal;
+}
+function idLabel(row){
+  if(state.ds==="ai4i") return "Observation "+row.observation;
+  return "Engine "+String(row.unit_number).padStart(3,"0")+" · Cycle "+row.cycle;
+}
+function partLabel(row){
+  if(state.ds==="ai4i"){
+    if(row.partition==="test") return "Test";
+    if(row.partition==="all") return "All";
+    return row.partition || "Partition";
+  }
+  if(row.partition==="official") return "Official Test";
+  if(row.partition==="internal") return "Internal Test";
+  return row.partition || "Partition";
+}
+function defaultCmapssSelection(){
+  const rows=DATA.cmapss.rows.filter(r=>r.partition===state.part);
+  const first=rows[0];
+  state.engine=first.unit_number;
+  const cycles=rows.filter(r=>r.unit_number===first.unit_number).map(r=>r.cycle);
+  state.cycle=Math.max(...cycles);
+}
+
+function fillDatasetSelects(){
+  ["topDataset"].forEach(id=>{
+    const el=document.getElementById(id); el.innerHTML="";
+    Object.values(DATA).forEach(d=>{const o=document.createElement("option");o.value=d.key;o.textContent=d.label;el.appendChild(o);});
+    el.value=state.ds;
+    el.onchange=e=>{state.ds=e.target.value; state.i=0; state.part=state.ds==="cmapss"?"official":"test"; if(state.ds==="cmapss") defaultCmapssSelection(); render();};
+  });
+}
+
+function controlsHTML(){
+  if(state.ds==="ai4i"){
+    const n=currentRows().length;
+    return `<div class="ctrl"><label>Dataset</label><select id="dataset"></select></div>
+      <div class="ctrl"><label>Partition</label><select id="aiPart"><option value="test"${state.part==="test"?" selected":""}>Test</option><option value="all"${state.part==="all"?" selected":""}>All</option></select></div>
+      <div class="ctrl obs-ctrl"><label>Observation (1–${n})</label>
+        <div class="obs-input-row">
+          <button type="button" class="obs-step" data-step="-1">−</button>
+          <input type="number" class="obsNum" min="1" max="${n}" value="${state.i+1}">
+          <button type="button" class="obs-step" data-step="1">+</button>
+        </div>
+      </div>
+      <div class="ctrl" style="min-width:220px;flex:1;"><label>Browse observations</label><input type="range" class="obsRange" min="1" max="${n}" value="${state.i+1}" style="width:100%;"></div>`;
+  }
+  const rows=currentRows();
+  const engines=[...new Set(rows.map(r=>r.unit_number))].sort((a,b)=>a-b);
+  if(!engines.includes(Number(state.engine))) state.engine=engines[0];
+  const cycles=rows.filter(r=>Number(r.unit_number)===Number(state.engine)).map(r=>r.cycle).sort((a,b)=>a-b);
+  if(!cycles.includes(Number(state.cycle))) state.cycle=cycles[cycles.length-1];
+  return `<div class="ctrl"><label>Dataset</label><select id="dataset"></select></div>
+    <div class="ctrl"><label>Partition</label><select id="cmPart"><option value="official"${state.part==="official"?" selected":""}>Official Test</option><option value="internal"${state.part==="internal"?" selected":""}>Internal Test</option></select></div>
+    <div class="ctrl"><label>Engine</label><select id="cmEngine">${engines.map(e=>`<option value="${e}"${Number(e)===Number(state.engine)?" selected":""}>Engine ${String(e).padStart(3,"0")}</option>`).join("")}</select></div>
+    <div class="ctrl"><label>Cycle</label><select id="cmCycle">${cycles.map(c=>`<option value="${c}"${Number(c)===Number(state.cycle)?" selected":""}>${c}</option>`).join("")}</select></div>`;
+}
+
+function bindControls(root){
+  const dsSel=root.querySelector("#dataset") || document.getElementById("dataset");
+  if(dsSel){
+    dsSel.innerHTML="";
+    Object.values(DATA).forEach(d=>{const o=document.createElement("option");o.value=d.key;o.textContent=d.label;dsSel.appendChild(o);});
+    dsSel.value=state.ds;
+    dsSel.onchange=e=>{document.getElementById("topDataset").value=e.target.value; document.getElementById("topDataset").onchange({target:{value:e.target.value}});};
+  }
+  root.querySelectorAll(".obsNum").forEach(el=>el.onchange=e=>goToObs(e.target.value));
+  root.querySelectorAll(".obsRange").forEach(el=>el.oninput=e=>goToObs(e.target.value));
+  root.querySelectorAll(".obs-step").forEach(btn=>btn.onclick=()=>goToObs(state.i+1+Number(btn.dataset.step)));
+  const aiPart=root.querySelector("#aiPart");
+  if(aiPart) aiPart.onchange=e=>{state.part=e.target.value; state.i=0; render();};
+  const part=root.querySelector("#cmPart");
+  if(part) part.onchange=e=>{state.part=e.target.value; defaultCmapssSelection(); render();};
+  const eng=root.querySelector("#cmEngine");
+  if(eng) eng.onchange=e=>{
+    state.engine=Number(e.target.value);
+    const cycles=currentRows().filter(r=>Number(r.unit_number)===state.engine).map(r=>r.cycle);
+    state.cycle=Math.max(...cycles); render();
+  };
+  const cyc=root.querySelector("#cmCycle");
+  if(cyc) cyc.onchange=e=>{state.cycle=Number(e.target.value); render();};
+}
+function goToObs(oneBasedValue){
+  const n=currentRows().length;
+  let v=parseInt(oneBasedValue,10); if(isNaN(v)) v=1;
+  v=Math.max(1, Math.min(n, v));
+  state.i=v-1; render();
+}
+
+function shapBars(features, signed){
+  if(!features || !features.length) return `<p class="note">Per-observation SHAP files are not in final_model or dataset_final. The bars below use Notebook 11 global importance.</p>`;
+  if(!signed){
+    const max=Math.max(...features.map(s=>Math.abs(s.value||s.v)));
+    return features.map(s=>{
+      const name=s.feature||s.f, val=s.value!==undefined?s.value:s.v;
+      return `<div class="feat-row"><div class="fname"><span>${name}</span><span>${Number(val).toFixed(3)}</span></div><div class="feat-bar"><span style="width:${Math.abs(val)/max*100}%"></span></div></div>`;
+    }).join("");
+  }
+  const mx=Math.max(0.001, ...features.map(x=>Math.abs(x.value)));
+  const unit = state.ds==="ai4i" ? "failure score" : "predicted RUL";
+  return `<div class="shap-legend"><span>Decreases ${unit}</span><span>Increases ${unit}</span></div>` +
+    features.map(x=>`<div class="shaprow"><div class="fname">${x.feature}</div><div class="shap-track"><div class="shap-bar" style="left:${x.value>=0?50:50-48*Math.abs(x.value)/mx}%;width:${48*Math.abs(x.value)/mx}%"></div></div><div class="shapnum">${x.value>=0?"+":""}${Number(x.value).toFixed(3)}</div></div>`).join("") +
+    `<p class="note">Signed SHAP contributions in ${state.ds==="ai4i"?"failure log-odds":"RUL cycles; sensor-level aggregates"}.</p>`;
+}
+
+function renderDashboard(){
+  const d=DATA[state.ds], row=currentRow();
+  document.getElementById("dashControls").innerHTML=controlsHTML();
+  bindControls(document.getElementById("dashControls"));
+  document.getElementById("obsCount").textContent = "Showing "+idLabel(row)+" · "+partLabel(row)+" · "+currentRows().length+" rows in this partition.";
+
+  const trust=row.Trust_Level;
+  const stiVal = row.STI!==undefined && row.STI!==null && row.STI!=="" ? Number(row.STI) : null;
+  const trustPctVal = trust==="High"?92:trust==="Medium"?68:trust==="Low"?38:50;
+  const riskLevel=row.Risk_Level || "Unknown";
+
+  if(d.type==="classification"){
+    document.getElementById("predLabel").textContent="FAILURE PROBABILITY";
+    document.getElementById("predMain").textContent=pct(row.failure_probability,2);
+    document.getElementById("predSub").textContent=(row.predicted_failure? "Failure predicted":"No failure predicted")+" · "+d.model;
+    document.getElementById("probTitle").textContent="📈 Failure Probability";
+    document.getElementById("probPct").textContent=pct(row.failure_probability,2);
+    document.getElementById("scaleMin").textContent="0%";
+    document.getElementById("scaleMid").textContent="27%";
+    document.getElementById("scaleMax").textContent="100%";
+  } else {
+    document.getElementById("predLabel").textContent="PREDICTED RUL";
+    document.getElementById("predMain").textContent=num(row.RUL_pred,1)+" cycles";
+    document.getElementById("predSub").textContent="Clipped to 0–125 · "+d.model;
+    document.getElementById("probTitle").textContent="📈 Remaining Useful Life";
+    document.getElementById("probPct").textContent=num(row.RUL_pred,1)+" cyc";
+    document.getElementById("scaleMin").textContent="0";
+    document.getElementById("scaleMid").textContent="60";
+    document.getElementById("scaleMax").textContent="125";
+  }
+
+  document.getElementById("riskMain").textContent=String(riskLevel).toUpperCase();
+  document.getElementById("riskSub").textContent = d.type==="classification"
+    ? (riskLevel==="High"?"Probability ≥ 0.27":riskLevel==="Medium"?"0.135 ≤ probability < 0.27":"Probability < 0.135")
+    : (riskLevel==="High"?"RUL ≤ 30 cycles":riskLevel==="Medium"?"30 < RUL ≤ 60 cycles":"RUL > 60 cycles");
+
+  document.getElementById("trustMain").textContent=String(trust).toUpperCase();
+  document.getElementById("trustSub").textContent = stiVal===null ? "STI not stored on this row" : "STI "+stiVal.toFixed(3)+" · Low ≤ 0.33 · High > 0.66";
+
+  document.getElementById("statusMain").textContent = row.Priority_Review ? "PRIORITY REVIEW" : "MONITOR";
+  document.getElementById("statusSub").textContent=row.Recommended_Action;
+
+  const summaryRows = [
+    ["Selected dataset", d.label],
+    ["Selected instance", idLabel(row)],
+    ["Partition", partLabel(row)],
+    ["Task", d.task],
+    ["Target", d.target],
+    ["Model", d.model],
+    ["Representation", "Trust+ · seed 42"]
+  ];
+  if(d.type==="classification"){
+    summaryRows.push(["Failure probability", pct(row.failure_probability,2)]);
+    summaryRows.push(["Predicted failure", row.predicted_failure? "Yes":"No"]);
+    if(row.actual!==undefined) summaryRows.push(["Observed label", row.actual? "Failure":"No failure"]);
+  } else {
+    summaryRows.push(["Predicted RUL", num(row.RUL_pred,2)+" cycles"]);
+    if(row.RUL_true!==undefined) summaryRows.push(["Reference RUL", num(row.RUL_true,0)+" cycles"]);
+    summaryRows.push(["Heuristic risk index", num(row.Risk_Score,2)]);
+  }
+  summaryRows.push(["Risk level", riskLevel]);
+  summaryRows.push(["STI", stiVal===null?"—":stiVal.toFixed(3)]);
+  summaryRows.push(["Trust level", trust]);
+  summaryRows.push(["Priority review", row.Priority_Review? "Yes":"No"]);
+  document.getElementById("summaryTable").innerHTML = summaryRows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+
+  const barFrac = d.type==="classification"? Number(row.failure_probability) : Math.min(Number(row.RUL_pred)/125,1);
+  const bar=document.getElementById("probBar");
+  bar.style.width=(barFrac*100)+"%";
+  bar.className = "bar-fill"+((d.type==="classification"&&barFrac<0.27)||(d.type==="regression"&&barFrac>0.24)?" ok":"");
+
+  const riskCls = riskLevel==="High"?"":riskLevel==="Medium"?"medium":riskLevel==="Low"?"low":"unknown";
+  document.getElementById("riskBox").className="risk-box "+riskCls;
+  document.getElementById("riskBoxTitle").textContent = String(riskLevel).toUpperCase()+" RISK";
+  document.getElementById("riskBoxText").textContent = d.type==="classification"
+    ? (riskLevel==="High"? "Failure probability is at or above the frozen alert threshold (0.27)."
+       : riskLevel==="Medium" ? "Failure probability is in the planning band (0.135 to below 0.27)."
+       : "Failure probability is below the planning boundary (0.135).")
+    : (riskLevel==="High"? "Predicted RUL is at or below the urgent threshold (30 cycles)."
+       : riskLevel==="Medium" ? "Predicted RUL is within the planning window (above 30 to 60 cycles)."
+       : "Predicted RUL is above the planning threshold (60 cycles).");
+
+  const ring=document.getElementById("ringOuter");
+  const ringColor = trust==="High"?"var(--green)":trust==="Medium"?"var(--amber)":trust==="Low"?"var(--red)":"#94a3b8";
+  ring.style.background=`conic-gradient(${ringColor} ${trustPctVal*3.6}deg, #eef0f5 0deg)`;
+  document.getElementById("ringPct").textContent=stiVal===null?"—":Math.round(stiVal*100)+"%";
+  document.getElementById("ringTxt").textContent=trust+" trust";
+
+  const hasLocal = !!(row.explanation && row.explanation.features);
+  document.getElementById("localShapBox").innerHTML = hasLocal
+    ? shapBars(row.explanation.features, true)
+    : `<p class="note">Per-observation SHAP files are not in final_model or dataset_final. The bars below are Notebook 11 global importance.</p>` + shapBars(globalTop(row), false);
+
+  document.getElementById("actionTitle").textContent = String(row.Recommended_Action).toUpperCase();
+  const predText = d.type==="classification"
+    ? `${idLabel(row)} has a ${pct(row.failure_probability,2)} failure probability and is ${row.predicted_failure?"predicted to fail":"predicted not to fail"}.`
+    : `${idLabel(row)} has a predicted remaining useful life of ${num(row.RUL_pred,1)} cycles.`;
+  const trustText = stiVal===null ? "STI is not stored on this row." : `STI is ${stiVal.toFixed(3)} (${trust.toLowerCase()} trust).`;
+  const extra = row.Added_Trust_Review ? " Trust rules add a priority review." : "";
+  document.getElementById("maintSummary").innerHTML = `${predText}<br>${trustText} Predicted risk is ${riskLevel}.${extra}<br>Recommendation: ${row.Recommended_Action}. A qualified person must review before any intervention.`;
+}
+
+function globalTop(row){
+  return shapForCurrent().slice(0,5).map(s=>({feature:s.f, value:s.v}));
+}
+
+function renderPrediction(){
+  const d=DATA[state.ds], row=currentRow();
+  document.getElementById("predControls").innerHTML=controlsHTML();
+  bindControls(document.getElementById("predControls"));
+  const rows=[
+    ["Instance", idLabel(row)],
+    ["Partition", partLabel(row)],
+    ["Model", d.model],
+    ["Representation", "Trust+"],
+    d.type==="classification"? ["Failure probability", pct(row.failure_probability,2)] : ["Predicted RUL", num(row.RUL_pred,2)+" cycles"],
+    ["Risk level", row.Risk_Level],
+    ["STI", row.STI!==undefined? Number(row.STI).toFixed(3):"—"],
+    ["Trust level", row.Trust_Level],
+    ["Priority review", row.Priority_Review?"Yes":"No"]
+  ];
+  if(d.type==="classification" && row.actual!==undefined) rows.push(["Observed label", row.actual?"Failure":"No failure"]);
+  if(d.type==="regression" && row.RUL_true!==undefined) rows.push(["Reference RUL", num(row.RUL_true,0)+" cycles"]);
+  document.getElementById("predSummary").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  document.getElementById("predAction").textContent=row.Recommended_Action;
+  document.getElementById("predActionText").textContent="Frozen inference from the final Trust+ model. Labels are shown only for retrospective evaluation.";
+}
+
+function renderExplain(){
+  const row=currentRow();
+  const local = row.explanation && row.explanation.features ? row.explanation.features : null;
+  document.getElementById("explainLocal").innerHTML = `<h4>${idLabel(row)} — local SHAP</h4>` + shapBars(local, true);
+  const shap=shapForCurrent();
+  const top = state.ds==="cmapss" ? shap.slice(0,10) : shap;
+  const max=Math.max(...top.map(s=>s.v));
+  const title = state.ds==="ai4i" ? "AI4I test — mean |SHAP| (log-odds)"
+    : (state.part==="official" ? "C-MAPSS official endpoints — mean |SHAP| (RUL cycles, top 10)" : "C-MAPSS internal sample — mean |SHAP| (RUL cycles, top 10)");
+  document.getElementById("explainPanel").innerHTML = `<h4>${title}</h4>` +
+    top.map(s=>`<div class="feat-row"><div class="fname"><span>${s.f}</span><span>${s.v.toFixed(3)}</span></div><div class="feat-bar"><span style="width:${(s.v/max*100)}%"></span></div></div>`).join("") +
+    `<p class="note">${state.ds==="ai4i"?"AI4I ranks visible individual predictors. Hidden anomaly inputs remain in the technical audit.":"C-MAPSS uses one displayed term per physical sensor. Cycle is the highest-ranked term; Sensor 14 is the highest-ranked physical sensor."}</p>`;
+}
+
+function renderMaintenance(){
+  const ai = state.ds==="ai4i";
+  const riskRows = ai
+    ? [["High","Failure probability ≥ 0.27"],["Medium","0.135 ≤ failure probability < 0.27"],["Low","Failure probability < 0.135"]]
+    : [["High","Predicted RUL ≤ 30 cycles"],["Medium","30 < predicted RUL ≤ 60 cycles"],["Low","Predicted RUL > 60 cycles"]];
+  document.getElementById("riskRulesTable").innerHTML = `<tr><th>Risk level</th><th>Predictive rule</th></tr>`+riskRows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  document.getElementById("trustRulesTable").innerHTML = `<tr><th>Trust level</th><th>STI rule</th></tr>
+    <tr><td>Low</td><td>STI ≤ 0.33</td></tr>
+    <tr><td>Medium</td><td>0.33 &lt; STI ≤ 0.66</td></tr>
+    <tr><td>High</td><td>STI &gt; 0.66</td></tr>`;
+  document.getElementById("matrixTable").innerHTML = `<tr><th>Risk</th><th>Trust</th><th>Recommended action</th></tr>`+
+    ACTIONS.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+}
+
+function tableFrom(rows, cols){
+  return `<table class="mmatrix"><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>`+
+    rows.map(r=>`<tr>${cols.map(c=>`<td>${r[c]!==undefined? (typeof r[c]==="number"? (Math.abs(r[c])<1 && c!=="N" && c!=="TP" && c!=="FP" && c!=="FN" && c!=="Added_reviews"? Number(r[c]).toFixed(4): r[c]) : r[c]) : "—"}</td>`).join("")}</tr>`).join("")+
+    `</table>`;
+}
+function policyStats(ds, rows){
+  const event = r => ds==="ai4i" ? Number(r.actual)===1 : Number(r.RUL_true)<=CONFIG.CMAPSS.urgent;
+  const predAlert = r => ds==="ai4i" ? Number(r.failure_probability)>=CONFIG.AI4I.alert : Number(r.RUL_pred)<=CONFIG.CMAPSS.urgent;
+  const summarise = flagFn => {
+    let TP=0, FP=0, FN=0, alerts=0, added=0;
+    rows.forEach(r=>{
+      const y=event(r), flag=flagFn(r);
+      if(flag){ alerts++; if(y) TP++; else FP++; }
+      else if(y) FN++;
+      if(flag && r.Risk_Level!=="High") added++;
+    });
+    return {TP, FP, FN, Recall: (TP+FN)? TP/(TP+FN):0, Alert_rate: rows.length? alerts/rows.length:0, Added_reviews: added};
+  };
+  const pred=summarise(predAlert);
+  const trust=summarise(r=>!!r.Priority_Review);
+  const partLabelText = ds==="ai4i" ? (state.part==="all"?"All":"Test") : (state.part==="official"?"Official FD001 endpoints":"Internal test cycles");
+  return [
+    {Partition:partLabelText, Policy:"Prediction-only alert", ...pred, Added_reviews:0},
+    {Partition:partLabelText, Policy:"Trust-aware priority review", ...trust}
+  ];
+}
+function renderTesting(){
+  const src=PACK.source;
+  const rows = state.ds==="ai4i"
+    ? [["AI4I All", src.ai4i_all_csv+" · "+src.ai4i_all_rows+" rows"],
+       ["AI4I Test", src.ai4i_test_csv+" · "+src.ai4i_test_rows+" rows"],
+       ["AI4I Trust+ model", src.ai4i_model+" · "+src.ai4i_features.length+" features"],
+       ["Predictions", "Computed from the final LightGBM pipeline"]]
+    : [["C-MAPSS Internal Test", src.cmapss_internal_csv+" · "+src.cmapss_internal_rows+" rows"],
+       ["C-MAPSS Official Test", src.cmapss_official_csv+" · "+src.cmapss_official_rows+" rows"],
+       ["C-MAPSS Trust+ model", src.cmapss_model+" · "+src.cmapss_features.length+" features"],
+       ["Predictions", "Computed from the final MLP pipeline"]];
+  document.getElementById("artifactTable").innerHTML = rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  if(state.ds==="ai4i"){
+    document.getElementById("metricsTable").innerHTML=tableFrom(PACK.metrics.ai4i, ["Partition","N","Accuracy","Precision","Recall","F1","ROC_AUC","PR_AUC_AP","TP","FP","FN"]);
+    const m=PACK.metrics.ai4i.find(x=>x.Partition==="Test");
+    document.getElementById("metricsNote").textContent="Classification uses the frozen 0.27 failure-probability threshold. Test detects "+m.TP+" of "+(m.TP+m.FN)+" failures.";
+  } else {
+    document.getElementById("metricsTable").innerHTML=tableFrom(PACK.metrics.cmapss, ["Partition","N","RMSE","MAE","MSE","MAPE_percent","R2"]);
+    document.getElementById("metricsNote").textContent="RUL metrics use final-model inference after clipping predictions to [0, 125]. Official metrics are one endpoint per engine. MAPE excludes zero targets.";
+  }
+  const evalRows = state.ds==="ai4i"
+    ? DATA.ai4i.rows.filter(r=>r.partition===state.part)
+    : (state.part==="official" ? DATA.cmapss.rows.filter(r=>r.partition==="official" && r.endpoint===1) : DATA.cmapss.rows.filter(r=>r.partition==="internal"));
+  document.getElementById("policyTable").innerHTML=tableFrom(policyStats(state.ds, evalRows), ["Partition","Policy","TP","FP","FN","Recall","Alert_rate","Added_reviews"]);
+}
+
+function render(){
+  document.getElementById("topDataset").value=state.ds;
+  renderDashboard();
+  renderPrediction();
+  renderExplain();
+  renderMaintenance();
+  renderTesting();
+}
+
+document.querySelectorAll(".nav-item").forEach(item=>{
+  item.onclick=()=>{
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+    item.classList.add("active");
+    document.querySelectorAll('[id^="tab-"]').forEach(t=>t.classList.add("hidden"));
+    document.getElementById("tab-"+item.dataset.tab).classList.remove("hidden");
+  };
+});
+
+fillDatasetSelects();
+state.ds="ai4i"; state.part="test"; state.i=0;
+render();
+</script>
+</body>
+</html>
