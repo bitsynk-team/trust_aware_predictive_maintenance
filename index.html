@@ -597,7 +597,7 @@ function renderDashboard(){
     : `${idLabel(row)} has a predicted remaining useful life of ${num(row.RUL_pred,1)} cycles.`;
   const trustText = stiVal===null ? "STI is not stored on this row." : `STI is ${stiVal.toFixed(3)} (${trust.toLowerCase()} trust).`;
   const extra = row.Added_Trust_Review ? " Trust rules add a priority review." : "";
-  document.getElementById("maintSummary").innerHTML = `${predText}<br>${trustText} Predicted risk is ${riskLevel}.${extra}<br>Recommendation: ${row.Recommended_Action}. A qualified person must review before any intervention.`;
+  document.getElementById("maintSummary").innerHTML = `${predText}<br>${trustText} Predicted risk is ${riskLevel}.${extra}<br>Recommendation: ${row.Recommended_Action}.`;
 }
 
 function globalTop(row){
